@@ -71,6 +71,11 @@ export class ProductsService {
           const hasStock = (inventory._sum.quantity ?? 0) > 0 || (inventory._sum.reservedQuantity ?? 0) > 0;
           if (hasStock && dto.acknowledge_warnings !== true) throw apiError(409, "CATALOG_CONFIRMATION_REQUIRED", "Sản phẩm còn tồn kho hoặc tồn giữ. Cần xác nhận cảnh báo trước khi thay đổi.", [{ field: "acknowledge_warnings", reason: changesUnit ? "unit_change_with_stock" : "deactivate_with_stock" }]);
         }
+        if (deactivates && dto.acknowledge_warnings !== true) {
+          // Lỗi 03: hàng đã rời kho nên tồn bằng 0, nhưng vẫn còn lô đang giao chờ kết quả.
+          const inTransit = await tx.allocation.count({ where: { items: { some: { orderItem: { productId: id } } }, shipments: { some: { status: "HANDED_OVER" } } } });
+          if (inTransit > 0) throw apiError(409, "CATALOG_CONFIRMATION_REQUIRED", `Sản phẩm còn ${inTransit} lô đang giao, chưa có kết quả. Cần xác nhận cảnh báo trước khi ngừng hoạt động.`, [{ field: "acknowledge_warnings", reason: "deactivate_with_open_work" }]);
+        }
         const saved = await tx.product.update({ where: { id }, data });
         if (actorId) await tx.auditLog.create({ data: { actorId, action: "PRODUCT_UPDATED", entityType: "PRODUCT", entityId: id, beforeState: { product_code: existing.productCode, name: existing.name, unit: existing.unit, active: existing.active }, afterState: { product_code: saved.productCode, name: saved.name, unit: saved.unit, active: saved.active }, reason: changesUnit ? "Xác nhận đổi đơn vị tính mà không quy đổi tồn kho" : deactivates ? "Xác nhận ngừng hoạt động danh mục" : null } });
         return saved;
