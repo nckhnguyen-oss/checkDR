@@ -1202,7 +1202,11 @@ export function OrdersPage({
             <h3>{PROGRESS_LABELS[progress.fulfillment_status]}</h3>
             <ul>{progress.items.map((item) =>
               <li key={item.order_item_id}><strong>{item.product_code} · Đã giao {item.delivered_quantity}/{item.ordered_quantity}</strong>
-                <div>Đặt {item.ordered_quantity} · Phân bổ {item.allocated_quantity} · Đang soạn/chờ {item.warehouse_held_quantity} · Đã bàn giao {item.handed_over_quantity}</div>
+                {/* Lỗi 10: đã giao bù (phân bổ vượt số đặt) thì trừ phần đã hoàn để không cộng lặp. */}
+                {item.allocated_quantity > item.ordered_quantity ? <>
+                  <div>Đặt {item.ordered_quantity} · Phân bổ {item.allocated_quantity - item.returned_total_quantity} · Đang soạn/chờ {item.warehouse_held_quantity} · Đã bàn giao {item.handed_over_quantity - item.returned_total_quantity}</div>
+                  <div>Cộng dồn mọi lượt giao: đã bàn giao {item.handed_over_quantity}, trong đó đã hoàn {item.returned_total_quantity}</div>
+                </> : <div>Đặt {item.ordered_quantity} · Phân bổ {item.allocated_quantity} · Đang soạn/chờ {item.warehouse_held_quantity} · Đã bàn giao {item.handed_over_quantity}</div>}
                 <div>Thiếu {item.missing_quantity} · Đang bù {item.supplemental_in_process_quantity} · Đã hoàn {item.returned_total_quantity} · Mất {item.lost_quantity} · Chờ đối soát {item.outside_warehouse_quantity}</div>
               </li>,
             )}</ul>
