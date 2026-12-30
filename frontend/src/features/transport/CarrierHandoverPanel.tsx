@@ -762,8 +762,13 @@ export function CarrierHandoverPanel() {
                             }
                           >
                             {carriers.map((c) => (
-                              <option key={c.id} value={c.id}>
+                              <option
+                                key={c.id}
+                                value={c.id}
+                                disabled={!c.eligible}
+                              >
                                 {c.code} · {c.name}
+                                {c.eligible ? "" : " — Đối tác đã tắt"}
                               </option>
                             ))}
                           </select>
