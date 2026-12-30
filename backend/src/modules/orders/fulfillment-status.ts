@@ -36,6 +36,8 @@ export function fulfillmentStatus(order: Prisma.OrderGetPayload<{ select: typeof
         allocated.deliveryResultLines.some((line) => line.outcome === "FAILED"),
       ),
     );
+    // Lỗi 08 (BR-039): đã có lô giao bù đang giữ hàng tức là lần giao hỏng đã được xử lý tiếp.
+    const hasFollowUp = activeAllocations.some((allocation) => allocation.status === "HELD");
     let fulfillment = "UNALLOCATED";
     if (order.status === "CANCELLED") fulfillment = "CANCELLED";
     else if (order.closedShortAt) fulfillment = "CLOSED_SHORT";
@@ -54,7 +56,7 @@ export function fulfillmentStatus(order: Prisma.OrderGetPayload<{ select: typeof
       fulfillment = "IN_TRANSIT";
     else if (deliveredTotal > 0) fulfillment = "PARTIALLY_DELIVERED";
     else if (
-      hasFailed ||
+      (hasFailed && !hasFollowUp) ||
       activeAllocations.some(
         (allocation) => allocation.task?.status === "BLOCKED",
       )
