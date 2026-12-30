@@ -201,7 +201,8 @@ export class CarrierShipmentService {
     due: Date,
     orderDeadline: Date | null,
   ): void {
-    if (orderDeadline && due >= orderDeadline) {
+    // Đơn đã quá hạn giao vẫn phải bàn giao hoặc giao bù được; lúc đó chỉ còn yêu cầu hạn bàn giao ở tương lai.
+    if (orderDeadline && orderDeadline > new Date() && due >= orderDeadline) {
       throw apiError(
         409,
         "INVALID_HANDOVER_DEADLINE",
