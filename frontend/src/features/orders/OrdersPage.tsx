@@ -227,7 +227,11 @@ export function OrdersPage({
     setDetailError("");
     setActionNotice("");
     try {
-      const updated = await ordersApi.confirmOrder(orderId, confirmationWarehouse);
+      const updated = await ordersApi.confirmOrder(
+        orderId,
+        confirmationWarehouse,
+        selectedOrder && isCoordinatorOrder(selectedOrder, role) ? selectedOrder.version : undefined,
+      );
       setSelectedOrder(updated);
       setAvailability(null);
       setActionNotice(

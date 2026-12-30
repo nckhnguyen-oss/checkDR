@@ -304,12 +304,12 @@ export const ordersApi = {
       body: JSON.stringify(payload),
     }),
 
-  confirmOrder: (id: string, warehouseId: string) =>
+  confirmOrder: (id: string, warehouseId: string, expectedVersion?: number) =>
     request<CoordinatorOrderDetail>(
       `/api/orders/${encodeURIComponent(id)}/confirm`,
       {
         method: "POST",
-        body: JSON.stringify({ warehouse_id: warehouseId }),
+        body: JSON.stringify({ warehouse_id: warehouseId, expected_version: expectedVersion }),
       },
     ),
 

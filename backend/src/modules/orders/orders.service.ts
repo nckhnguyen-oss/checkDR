@@ -46,7 +46,7 @@ function readAllocationCommand(raw: unknown, replacing: boolean) {
     throw apiError(422, "WAREHOUSE_REQUIRED", "Chọn một kho để giữ đủ hàng.");
   }
   const body = raw as Record<string, unknown>;
-  const allowed = replacing ? ["warehouse_id", "allocation_id", "reason"] : ["warehouse_id"];
+  const allowed = replacing ? ["warehouse_id", "allocation_id", "reason"] : ["warehouse_id", "expected_version"];
   if (Object.keys(body).some((key) => !allowed.includes(key))) {
     throw apiError(422, "VALIDATION_FAILED", "Yêu cầu phân bổ có trường không hợp lệ.");
   }
@@ -824,7 +824,7 @@ export class OrdersService {
     rawBody: unknown,
   ): Promise<OrderDetailResponse> {
     const id = assertUuid(rawId);
-    const { warehouseId } = readAllocationCommand(rawBody, false);
+    const { body, warehouseId } = readAllocationCommand(rawBody, false);
     const updated = await this.database.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "orders" WHERE id = ${id}::uuid FOR UPDATE`;
       const existing = await tx.order.findUnique({
@@ -834,6 +834,15 @@ export class OrdersService {
 
       if (!existing) {
         throw apiError(404, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng.");
+      }
+
+      // Lỗi 09: đơn đã bị phiên khác sửa sau khi người dùng mở xem thì không cho chốt.
+      if (body.expected_version !== undefined && body.expected_version !== existing.version) {
+        throw apiError(
+          409,
+          "CONCURRENT_UPDATE",
+          "Đơn hàng đã được thay đổi bởi phiên làm việc khác. Hãy mở lại đơn và xem thay đổi trước khi xác nhận.",
+        );
       }
 
       if (existing.status !== "DRAFT") {
