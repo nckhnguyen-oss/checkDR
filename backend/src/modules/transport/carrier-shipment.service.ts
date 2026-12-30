@@ -886,6 +886,17 @@ export class CarrierShipmentService {
       if (!carrier?.active) {
         throw apiError(409, "CARRIER_INACTIVE", "Carrier đã ngừng hoạt động.");
       }
+      // Lỗi 02: kho chưa soạn xong thì chưa có hàng để đối tác kiểm hoặc từ chối.
+      if (
+        shipment.allocation.status === "HELD" &&
+        shipment.allocation.task?.status !== "READY"
+      ) {
+        throw apiError(
+          409,
+          "WAREHOUSE_TASK_NOT_READY",
+          "Công việc kho chưa sẵn sàng bàn giao.",
+        );
+      }
       const itemIds = new Set(shipment.allocation.items.map((item) => item.id));
       if (input.lines.some((line) => !itemIds.has(line.allocation_item_id))) {
         throw apiError(
