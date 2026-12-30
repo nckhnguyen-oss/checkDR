@@ -435,7 +435,11 @@ export class ReconciliationService {
         if (line.eligible_quantity > 0)
           inventoryLines.push({ productId: item.orderItem.productId, quantity: line.eligible_quantity });
       }
-      for (const productId of [...new Set(inventoryLines.map((line) => line.productId))].sort())
+      const productIds = [...new Set(inventoryLines.map((line) => line.productId))].sort();
+      // Cùng thứ tự khóa kho -> sản phẩm -> tồn với InventoryService.setInventory để không deadlock.
+      await tx.$queryRaw`SELECT id FROM warehouses WHERE id = ${preliminary.allocation.warehouseId}::uuid FOR SHARE`;
+      await tx.$queryRaw`SELECT id FROM products WHERE id = ANY(${productIds}::uuid[]) ORDER BY id FOR SHARE`;
+      for (const productId of productIds)
         await tx.$queryRaw`SELECT id FROM inventories WHERE warehouse_id = ${preliminary.allocation.warehouseId}::uuid AND product_id = ${productId}::uuid FOR UPDATE`;
       const receipt = await tx.returnReceipt.create({
         data: {

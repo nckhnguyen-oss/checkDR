@@ -774,6 +774,9 @@ export class CarrierShipmentService {
         const lines = [...quantities]
           .map(([productId, quantity]) => ({ productId, quantity }))
           .sort((a, b) => a.productId.localeCompare(b.productId));
+        // Cùng thứ tự khóa kho -> sản phẩm -> tồn với InventoryService.setInventory để không deadlock.
+        await tx.$queryRaw`SELECT id FROM warehouses WHERE id = ${before.allocation.warehouse.id}::uuid FOR SHARE`;
+        await tx.$queryRaw`SELECT id FROM products WHERE id = ANY(${lines.map((line) => line.productId)}::uuid[]) ORDER BY id FOR SHARE`;
         for (const line of lines) {
           await tx.$queryRaw`SELECT id FROM inventories WHERE warehouse_id = ${before.allocation.warehouse.id}::uuid AND product_id = ${line.productId}::uuid FOR UPDATE`;
         }
